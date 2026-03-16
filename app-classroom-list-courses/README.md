@@ -5,7 +5,7 @@ Este projeto realiza um login com o Google, conecta-se ao Google Classroom e ret
 
 ## Configuração do Google - Parte 2
 
-### Ativação a API
+### Ativação da API
 
 Para consguir utilizar os recursos do Classroom, será necessário ativar a API. Para isso:
 
