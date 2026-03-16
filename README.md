@@ -81,5 +81,6 @@ Para isso:
 
 
 ## Próximos passos
-Com isso, temos as configurações necessárias para a conexão com o Google. O restante dos passos seguem no determinado projeto.
 
+Com isso, já temos todas as configurações necessárias para integrar a autenticação com o Google.  
+A partir daqui, os próximos passos dependem da implementação dentro do projeto.
