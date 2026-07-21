@@ -1,0 +1,48 @@
+<h1>Turmas</h1>
+
+<label for="turma">Turma:</label>
+<select id="turma">
+    <option value="">Selecione uma turma</option>
+    {% for turma in turmas %}
+        <option value="{{ turma.id }}">
+            {{ turma.name }}
+        </option>
+    {% endfor %}
+</select>
+
+<br><br>
+
+<label for="topico">Tópico:</label>
+<select id="topico">
+    <option value="">Selecione uma turma primeiro</option>
+</select>
+
+<script>
+document.getElementById("turma").addEventListener("change", async function () {
+
+    const courseId = this.value;
+    const topicoSelect = document.getElementById("topico");
+
+    topicoSelect.innerHTML = "";
+
+    if (!courseId) {
+        topicoSelect.innerHTML = "<option>Selecione uma turma primeiro</option>";
+        return;
+    }
+
+    const response = await fetch(`/get-topics/${courseId}`);
+    const topicos = await response.json();
+
+    if (topicos.length === 0) {
+        topicoSelect.innerHTML = "<option>Nenhum tópico encontrado</option>";
+        return;
+    }
+
+    topicos.forEach(topico => {
+        const option = document.createElement("option");
+        option.value = topico.topicId;
+        option.textContent = topico.name;
+        topicoSelect.appendChild(option);
+    });
+});
+</script>
