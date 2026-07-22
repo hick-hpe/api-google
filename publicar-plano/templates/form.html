@@ -1,48 +1,115 @@
 <h1>Turmas</h1>
 
-<label for="turma">Turma:</label>
-<select id="turma">
-    <option value="">Selecione uma turma</option>
-    {% for turma in turmas %}
-        <option value="{{ turma.id }}">
-            {{ turma.name }}
-        </option>
-    {% endfor %}
-</select>
+<form id="atividadeForm" action="/enviar-plano" method="post">
 
-<br><br>
+    <label for="turma">Turma:</label>
+    <select id="turma" name="turma" required>
+        <option value="">Selecione uma turma</option>
+        {% for turma in turmas %}
+            <option value="{{ turma.id }}">
+                {{ turma.name }}
+            </option>
+        {% endfor %}
+    </select>
 
-<label for="topico">Tópico:</label>
-<select id="topico">
-    <option value="">Selecione uma turma primeiro</option>
-</select>
+    <br><br>
+
+    <label for="topico">Tópico:</label>
+    <select id="topico" name="topico">
+        <option value="">Selecione uma turma primeiro</option>
+    </select>
+
+    <br><br>
+
+    <div id="novo-topico-div" style="display: none;">
+        <label for="topico_para_criar">Novo tópico:</label><br>
+        <input
+            type="text"
+            id="topico_para_criar"
+            name="topico_para_criar"
+            placeholder="Digite o nome do novo tópico"
+        >
+    </div>
+
+    <br>
+
+    <label for="titulo">Título:</label><br>
+    <input
+        type="text"
+        id="titulo"
+        name="titulo"
+        placeholder="Digite o título"
+        required
+    >
+
+    <br><br>
+
+    <label for="descricao">Descrição:</label><br>
+    <textarea
+        id="descricao"
+        name="descricao"
+        rows="5"
+        cols="50"
+        placeholder="Digite a descrição"
+    ></textarea>
+
+    <br><br>
+
+    <button type="submit">Enviar</button>
+
+</form>
 
 <script>
-document.getElementById("turma").addEventListener("change", async function () {
+const turmaSelect = document.getElementById("turma");
+const topicoSelect = document.getElementById("topico");
+const novoTopicoDiv = document.getElementById("novo-topico-div");
+const novoTopicoInput = document.getElementById("topico_para_criar");
+
+turmaSelect.addEventListener("change", async function () {
 
     const courseId = this.value;
-    const topicoSelect = document.getElementById("topico");
 
     topicoSelect.innerHTML = "";
+    novoTopicoDiv.style.display = "none";
+    novoTopicoInput.value = "";
+    novoTopicoInput.required = false;
 
     if (!courseId) {
-        topicoSelect.innerHTML = "<option>Selecione uma turma primeiro</option>";
+        topicoSelect.innerHTML = "<option value=''>Selecione uma turma primeiro</option>";
         return;
     }
 
     const response = await fetch(`/get-topics/${courseId}`);
     const topicos = await response.json();
 
-    if (topicos.length === 0) {
-        topicoSelect.innerHTML = "<option>Nenhum tópico encontrado</option>";
-        return;
-    }
+    // Opção sem tópico
+    topicoSelect.innerHTML = "<option value=''>Sem tópico</option>";
 
+    // Adiciona os tópicos existentes
     topicos.forEach(topico => {
         const option = document.createElement("option");
         option.value = topico.topicId;
         option.textContent = topico.name;
         topicoSelect.appendChild(option);
     });
+
+    // Opção para criar um novo tópico
+    const optionNovo = document.createElement("option");
+    optionNovo.value = "__NOVO__";
+    optionNovo.textContent = "+ Criar novo tópico";
+    topicoSelect.appendChild(optionNovo);
+});
+
+topicoSelect.addEventListener("change", function () {
+
+    if (this.value === "__NOVO__") {
+        novoTopicoDiv.style.display = "block";
+        novoTopicoInput.required = true;
+    } else {
+        novoTopicoDiv.style.display = "none";
+        novoTopicoInput.required = false;
+        novoTopicoInput.value = "";
+    }
+
 });
 </script>

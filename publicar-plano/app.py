@@ -18,15 +18,17 @@ SCOPES = [
 
     # precisa adicionar manualmente
     "https://www.googleapis.com/auth/classroom.courses.readonly",      # Listar e consultar informações das turmas
-    "https://www.googleapis.com/auth/classroom.coursework.me",          # Acessar as atividades do usuário autenticado
-    "https://www.googleapis.com/auth/classroom.coursework.students",    # Gerenciar atividades das turmas em que o usuário é professor
-    # "https://www.googleapis.com/auth/classroom.announcements",        # Criar e gerenciar avisos das turmas
+    "https://www.googleapis.com/auth/classroom.coursework.me",         # Acessar as atividades do usuário autenticado
+    "https://www.googleapis.com/auth/classroom.coursework.students",   # Gerenciar atividades das turmas em que o usuário é professor
+    # "https://www.googleapis.com/auth/classroom.announcements",       # Criar e gerenciar avisos das turmas
     "https://www.googleapis.com/auth/classroom.topics",                # Ver, criar e editar tópicos no Google Sala de Aula
+    "https://www.googleapis.com/auth/classroom.courseworkmaterials",   # Ver, editar e criar materiais de atividades no Google Sala de Aula
 ]
 
 # apenas em ambiente de desenvolvimento
 # para permitir usar o OAuth sem HTTPS
 os.environ["OAUTHLIB_INSECURE_TRANSPORT"] = "1"
+
 
 @app.route("/")
 def index():
@@ -132,6 +134,70 @@ def get_topics(course_id):
     )
 
     return jsonify(response.get("topic", []))
+
+@app.route("/enviar-plano", methods=['POST'])
+def enviar_plano():
+    # buscar dados
+    email = session.get("email")
+    if not email:
+        return jsonify({"erro": "Usuário não autenticado"}), 401
+    
+    turma_id = request.form.get("turma")
+    topico_id = request.form.get("topico")  # ID do tópico existente selecionado
+    topico_para_criar = request.form.get("topico_para_criar")  # Nome do novo tópico
+    titulo = request.form.get("titulo")
+    descricao = request.form.get("descricao")
+
+    print("Turma:", turma_id)
+    print("Tópico Selecionado:", topico_id)
+    print("Tópico para Criar:", topico_para_criar)
+    print("Título:", titulo)
+    print("Descrição:", descricao)
+
+    service = get_classroom_service(CACHE_USERS[email])
+
+    try:
+        # se houver um novo topico, ele deve ser criado primeiro
+        topico_criado_info = None
+        if topico_para_criar and topico_para_criar.strip():
+            novo_topico = service.courses().topics().create(
+                courseId=turma_id,
+                body={"name": topico_para_criar}
+            ).execute()
+            
+            # Aatualiza a variável para usar o ID do tópico recém-criado
+            topico_id = novo_topico.get("topicId")
+            topico_criado_info = novo_topico
+
+        # configurar corpo do material
+        material_body = {
+            "title": titulo,
+            "description": descricao,
+            "state": "PUBLISHED"
+        }
+
+        # só adiciona o topicId se ele realmente existir (selecionado ou criado agora)
+        if topico_id:
+            material_body["topicId"] = topico_id
+
+        # criar o material no classroom
+        novo_material = service.courses().courseWorkMaterials().create(
+            courseId=turma_id,
+            body=material_body
+        ).execute()
+        
+        # resposta JSON corrigida e estruturada
+        return jsonify({
+            "message": "Operação realizada com sucesso!",
+            "material_id": novo_material.get('id'),
+            "topico_criado": topico_criado_info
+        })
+
+    except Exception as e:
+        return jsonify({
+            "error": f"Ocorreu um erro: {e}"
+        }), 500
+
 
 if __name__ == "__main__":
     app.run(port=5000)
